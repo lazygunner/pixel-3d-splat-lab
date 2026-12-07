@@ -1,0 +1,189 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link
+      rel="icon"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230b0c0e'/%3E%3Ccircle cx='11' cy='11' r='4' fill='%235ce1c6'/%3E%3Ccircle cx='21' cy='11' r='4' fill='%23d4a26a'/%3E%3Ccircle cx='16' cy='21' r='4' fill='%238ef0ff'/%3E%3C/svg%3E"
+    />
+    <title>pixel-3d-splat-lab · 6-Mode 3D Pixel-Art & Surface Gaussian Splat Studio</title>
+    <link rel="stylesheet" href="./src/styles/studio.css" />
+  </head>
+  <body>
+    <div id="app" class="studio-shell">
+      <!-- Left Outliner -->
+      <aside class="panel panel-left">
+        <div class="panel-header-row">
+          <select id="scene-select" class="select-input" title="Select Built-in Diorama Scene"></select>
+          <span id="dirty-badge" class="badge-muted">Live</span>
+        </div>
+
+        <div class="sidebar-section">
+          <div class="section-label">CAMERAS</div>
+          <div id="camera-list" class="tree-list"></div>
+        </div>
+
+        <div class="sidebar-section section-grow">
+          <div class="section-label-row">
+            <span class="section-label">SCENE GRAPH</span>
+            <button id="btn-add-layer" class="btn-mini" title="Add procedural dual Mesh+Splat object">+ Add</button>
+          </div>
+          <div id="layer-list" class="tree-list"></div>
+        </div>
+
+        <div class="sidebar-footer">
+          <label class="btn-full" for="file-import-fnsp">Import .splat.bin (FNSP)</label>
+          <input id="file-import-fnsp" type="file" accept=".bin,.fnsp" hidden />
+          <div class="drop-hint">or drag &amp; drop .splat.bin onto viewport</div>
+        </div>
+      </aside>
+
+      <!-- Center Viewport + Bottom Timeline -->
+      <main class="center-column">
+        <div class="viewport-stage" id="viewport-stage">
+          <canvas id="gl-canvas"></canvas>
+
+          <!-- Top Floating Tool Bar (Shanef3d-inspired) -->
+          <div class="floating-top">
+            <div class="tool-pill-group">
+              <button id="btn-undo" class="tool-btn" title="Undo (Ctrl/Cmd+Z)">↶</button>
+              <button id="btn-redo" class="tool-btn" title="Redo">↷</button>
+              <span class="divider-v"></span>
+              <button data-tool="orbit" class="tool-btn active">Orbit</button>
+              <button data-tool="move" class="tool-btn">Move</button>
+              <button data-tool="rotate" class="tool-btn">Rotate</button>
+              <button data-tool="scale" class="tool-btn">Scale</button>
+              <span class="divider-v"></span>
+              <button id="btn-add-pop" class="tool-btn">+ Add</button>
+              <button id="btn-breakdown" class="tool-btn" title="Toggle 6-Pass Diagnostic Grid (Mode 06)">6-Pass</button>
+            </div>
+
+            <!-- 6+1 Rendering Mode Comparison Bar -->
+            <div id="mode-bar" class="mode-bar"></div>
+          </div>
+
+          <!-- Add Primitive Popover -->
+          <div id="add-popover" class="add-popover hidden">
+            <div class="popover-title">Add Dual Mesh + Splat Primitive</div>
+            <div id="add-grid" class="add-grid"></div>
+          </div>
+
+          <!-- Telemetry HUD -->
+          <div class="telemetry-hud" id="telemetry-hud"></div>
+
+          <!-- Mode Explanation Strip -->
+          <div class="mode-caption" id="mode-caption"></div>
+
+          <!-- Drag-drop overlay -->
+          <div id="drop-overlay" class="drop-overlay hidden">
+            <div class="drop-card">Drop FNSP v1 <code>.splat.bin</code> to inspect live in WebGL2 &amp; XR Hex modes</div>
+          </div>
+        </div>
+
+        <!-- Bottom Keyframe Timeline -->
+        <section class="timeline-dock">
+          <div class="timeline-toolbar">
+            <div class="timeline-left-controls">
+              <button id="btn-play" class="btn-tl primary">Play</button>
+              <span id="frame-readout" class="mono-pill">0 / 600</span>
+              <span class="mono-muted">frames · 60 fps</span>
+              <button id="btn-key-cam" class="btn-tl">Key camera</button>
+              <button id="btn-del-key" class="btn-tl">Del key</button>
+            </div>
+            <div class="timeline-right-controls">
+              <button id="btn-export-png" class="btn-tl">Export PNG</button>
+              <button id="btn-export-fnsp" class="btn-tl accent">Export .splat.bin</button>
+              <button id="btn-export-json" class="btn-tl">Save JSON</button>
+            </div>
+          </div>
+          <div class="timeline-body">
+            <div class="timeline-tracks-labels">
+              <div class="track-label track-head">camera</div>
+              <div class="track-label">yaw</div>
+              <div class="track-label">pitch</div>
+              <div class="track-label">target</div>
+              <div class="track-label">distance</div>
+            </div>
+            <div id="timeline-canvas-wrap" class="timeline-canvas-wrap">
+              <div id="timeline-ruler" class="timeline-ruler"></div>
+              <div id="timeline-lanes" class="timeline-lanes"></div>
+              <div id="timeline-playhead" class="timeline-playhead"></div>
+            </div>
+          </div>
+        </section>
+      </main>
+
+      <!-- Right Inspector -->
+      <aside class="panel panel-right" id="inspector-panel">
+        <div class="panel-header-row">
+          <span id="inspector-title" class="inspector-brand">pixel-3d-splat-lab</span>
+          <a
+            href="https://github.com/lazygunner/pixel-3d-splat-lab"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="link-github"
+            >GitHub ↗</a
+          >
+        </div>
+
+        <div class="inspector-scroll">
+          <!-- SELECTED OBJECT -->
+          <details id="sec-object" class="insp-group hidden" open>
+            <summary class="insp-summary">SELECTED OBJECT</summary>
+            <div id="object-controls" class="insp-body"></div>
+          </details>
+
+          <!-- OUTPUT -->
+          <details class="insp-group" open>
+            <summary class="insp-summary">OUTPUT</summary>
+            <div class="insp-body">
+              <div class="row-ctrl">
+                <label>resolution</label>
+                <select id="ctrl-res" class="select-compact">
+                  <option value="180">320 × 180</option>
+                  <option value="270">480 × 270</option>
+                  <option value="360" selected>640 × 360</option>
+                  <option value="540">960 × 540</option>
+                </select>
+              </div>
+              <div class="row-ctrl">
+                <label>splat pass</label>
+                <div id="pass-pills" class="pill-wrap"></div>
+              </div>
+              <div id="output-sliders"></div>
+            </div>
+          </details>
+
+          <!-- COLOUR -->
+          <details class="insp-group" open>
+            <summary class="insp-summary">COLOUR</summary>
+            <div class="insp-body">
+              <div class="row-ctrl">
+                <label>look</label>
+                <select id="ctrl-look" class="select-compact"></select>
+              </div>
+              <div id="palette-grid" class="palette-grid" title="Click any swatch to edit its color"></div>
+              <input id="swatch-picker" type="color" hidden />
+              <div id="colour-sliders"></div>
+            </div>
+          </details>
+
+          <!-- LIGHT -->
+          <details class="insp-group" open>
+            <summary class="insp-summary">LIGHT</summary>
+            <div class="insp-body" id="light-sliders"></div>
+          </details>
+
+          <!-- ATMOSPHERE & GLOW -->
+          <details class="insp-group" open>
+            <summary class="insp-summary">ATMOSPHERE &amp; GLOW</summary>
+            <div class="insp-body" id="atmo-sliders"></div>
+          </details>
+        </div>
+      </aside>
+    </div>
+
+    <script type="module" src="./src/main.js"></script>
+  </body>
+</html>
