@@ -7,6 +7,7 @@ import kotlin.math.abs
 import kotlin.math.cos
 import kotlin.math.floor
 import kotlin.math.max
+import kotlin.math.pow
 import kotlin.math.sin
 import kotlin.math.sqrt
 
@@ -247,6 +248,12 @@ object FnspSplatDecoder {
         return BAYER_4X4[bx + (by shl 2)]
     }
 
+    /** Filament / PICO Spatial SDK expects LINEAR RGB in MeshModel.colors while FNSP stores sRGB. */
+    private fun srgbToLinear(c: Float): Float {
+        val v = c.coerceIn(0f, 1f)
+        return if (v <= 0.04045f) v / 12.92f else ((v + 0.055f) / 1.055f).pow(2.4f)
+    }
+
     private fun shadeSplat(
         pass: SplatRenderPass,
         px: Float, py: Float, pz: Float,
@@ -270,8 +277,13 @@ object FnspSplatDecoder {
                 val bayer = bayerWorld3D(px, py, pz, voxelScale) - 0.5f
                 val raw = (0.26f + 0.72f * ndotl) * aoTerm + emissive * 0.22f
                 val level = ((raw + bayer * 0.14f) * 4.5f).toInt().coerceIn(0, 4)
-                val v = (0.20f + level * 0.18f).coerceIn(0.12f, 0.96f)
-                floatArrayOf(v, v * 0.99f, v * 0.94f, 1f)
+                val v = (0.22f + level * 0.17f).coerceIn(0.12f, 0.94f)
+                floatArrayOf(
+                    srgbToLinear(v),
+                    srgbToLinear((v * 0.99f).coerceIn(0f, 1f)),
+                    srgbToLinear((v * 0.94f).coerceIn(0f, 1f)),
+                    1f,
+                )
             }
             SplatRenderPass.Beauty, SplatRenderPass.SplatsSparse -> {
                 val sky = (ny * 0.5f + 0.5f).coerceIn(0f, 1f)
@@ -295,10 +307,10 @@ object FnspSplatDecoder {
                 val band = ((luma - 0.42f) * 4.2f + 0.5f + bayer * 0.48f).toInt().coerceIn(0, 4)
                 val gain = RAMP_GAINS[band]
                 val tintScale = gain / luma.coerceAtLeast(0.18f)
-                val outR = (r * lr * tintScale).let { it + (r * 1.15f - it) * emissive }.coerceIn(0f, 1f)
-                val outG = (g * lg * tintScale).let { it + (g * 1.15f - it) * emissive }.coerceIn(0f, 1f)
-                val outB = (b * lb * tintScale).let { it + (b * 1.15f - it) * emissive }.coerceIn(0f, 1f)
-                floatArrayOf(outR, outG, outB, 1f)
+                val outR = (r * lr * tintScale).let { it + (r * 1.12f - it) * emissive }.coerceIn(0f, 1f)
+                val outG = (g * lg * tintScale).let { it + (g * 1.12f - it) * emissive }.coerceIn(0f, 1f)
+                val outB = (b * lb * tintScale).let { it + (b * 1.12f - it) * emissive }.coerceIn(0f, 1f)
+                floatArrayOf(srgbToLinear(outR), srgbToLinear(outG), srgbToLinear(outB), 1f)
             }
         }
     }
