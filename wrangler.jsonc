@@ -1,0 +1,17 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "pixel-3d-splat-lab",
+  "compatibility_date": "2026-12-01",
+  "routes": [
+    {
+      "pattern": "splat-lab.darkstring.com",
+      "custom_domain": true
+    }
+  ],
+  "observability": {
+    "enabled": true
+  },
+  "assets": {
+    "not_found_handling": "single-page-application"
+  }
+}

@@ -2,7 +2,9 @@
 
 **Interactive 6-Mode 3D Pixel-Art Comparison Studio & Surface Gaussian Splat Editor** — built with Three.js WebGL2, paired with a standalone **Blender FNSP v1 Baker** and a **PICO / Android XR World-Space Kotlin Decoder**.
 
-> 中文读者可直接阅读仓库内完整技术拆解文章：[docs/pixel-filter-vs-surface-splats.md](docs/pixel-filter-vs-surface-splats.md) 或在线展厅：[darkstring.com/observer-studio](https://darkstring.com/observer-studio)
+- **Live Online Demo (Cloudflare)**: [https://splat-lab.darkstring.com](https://splat-lab.darkstring.com)
+- **Technical Deep-Dive Article (ZH / EN)**: [darkstring.com/articles/3d-pixel-art-gaussian-splats-vs-pixel-filter](https://darkstring.com/articles/3d-pixel-art-gaussian-splats-vs-pixel-filter) · [docs/pixel-filter-vs-surface-splats.md](docs/pixel-filter-vs-surface-splats.md)
+- **Observer's Studio 3DGS Showcase**: [darkstring.com/observer-studio](https://darkstring.com/observer-studio)
 
 ![pixel-3d-splat-lab WebGL2 Surface Gaussian Splat Editor](docs/screenshots/01-editor-splat-mrt.png)
 
@@ -88,6 +90,7 @@ npm install
 npm run dev      # Open http://127.0.0.1:5178
 npm test         # Run FNSP codec, SDF sampler, and pixel-camera unit tests
 npm run build    # Production bundle into dist/
+npm run deploy   # Deploy static studio to Cloudflare Workers / Pages via wrangler
 ```
 
 ### Bake Your Own `.blend` or `.glb` with Blender
